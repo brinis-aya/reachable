@@ -6,10 +6,11 @@ FROM node:20-slim
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git \
-    && rm -rf /var/lib/apt/lists/* \
-    && useradd --create-home --uid 1000 sandbox
+    && rm -rf /var/lib/apt/lists/*
 
-USER sandbox
+# node:20-slim already ships a non-root "node" user at uid 1000; reuse it
+# instead of creating a conflicting one.
+USER node
 WORKDIR /workspace
 
 CMD ["sleep", "infinity"]

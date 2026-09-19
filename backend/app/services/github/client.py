@@ -71,6 +71,10 @@ class GitHubClient(Protocol):
     ) -> None:
         ...
 
+    async def delete_branch(self, access_token: str, owner: str, repo: str, branch: str) -> None:
+        """Delete a branch. Used to revert a fix whose sandbox test failed."""
+        ...
+
     async def create_pull_request(
         self,
         access_token: str,

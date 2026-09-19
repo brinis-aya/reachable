@@ -13,10 +13,12 @@ security tradeoffs and the path to a full GitHub App integration.
 
 ## Status
 
-Early MVP, under active development. Current milestone: **M0 — scaffolding**.
-Only the health-check endpoint and dashboard shell exist; scanning,
-reachability analysis, the sandbox, and GitHub integration land in the
-milestones tracked in the project plan.
+Early MVP, under active development. Done: GitHub OAuth connect, OSV.dev
+scanning, reachability analysis (Python + npm), and the full fix pipeline
+(branch + manifest patch → sandboxed test run → keep-and-PR or revert).
+Remaining: AI-generated reports, dashboard polish, and the GitHub App
+migration (currently a standard OAuth App — see
+[docs/github-app-migration.md](docs/github-app-migration.md)).
 
 ## Project layout
 
@@ -49,6 +51,14 @@ Run tests:
 
 ```bash
 pytest
+```
+
+The sandbox test runner needs its Docker images built once before its
+first use (they're not built automatically):
+
+```bash
+docker build -t reachable-sandbox-python:latest -f docker/sandbox/python.Dockerfile docker/sandbox
+docker build -t reachable-sandbox-node:latest -f docker/sandbox/node.Dockerfile docker/sandbox
 ```
 
 ### Frontend

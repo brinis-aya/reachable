@@ -209,6 +209,15 @@ class OAuthGitHubClient:
         if response.status_code not in (200, 201):
             raise GitHubApiError(f"Failed to commit {path} to {branch}", response.status_code)
 
+    async def delete_branch(self, access_token: str, owner: str, repo: str, branch: str) -> None:
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.delete(
+                f"{GITHUB_API_BASE}/repos/{owner}/{repo}/git/refs/heads/{branch}",
+                headers=self._auth_headers(access_token),
+            )
+        if response.status_code not in (204, 422):  # 422: ref already gone -- fine, that's the goal either way
+            raise GitHubApiError(f"Failed to delete branch {branch}", response.status_code)
+
     async def create_pull_request(
         self,
         access_token: str,

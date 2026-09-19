@@ -1,9 +1,10 @@
 """Fix orchestration: resolve a target version, create a branch, patch the
-manifest, commit. Stops there for now -- validating the branch (sandbox
-test run) and opening the PR only on a pass is a later milestone; creating
-either automatically, without that safety net, would contradict the
-product's actual value proposition. A Fix therefore always lands at
-PENDING here, never PASSED/PR_CREATED.
+manifest, commit. Always leaves the Fix at PENDING here -- sandbox
+validation and the keep/revert/PR decision are a separate step
+(app/services/sandbox/service.validate_and_finalize_fix), called right
+after this one by the API layer. Kept as two functions because they're
+genuinely two concerns (create a candidate vs. decide whether to keep
+it), even though the caller always runs them back to back.
 """
 import re
 
