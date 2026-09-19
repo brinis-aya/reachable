@@ -3,7 +3,7 @@ import base64
 import httpx
 
 from app.core.config import Settings
-from app.services.github.client import GitHubRepo, GitHubUser
+from app.services.github.client import GitHubPullRequest, GitHubRepo, GitHubUser
 from app.services.github.errors import GitHubApiError
 
 GITHUB_API_BASE = "https://api.github.com"
@@ -151,6 +151,84 @@ class OAuthGitHubClient:
                     if len(chunks) > MAX_ARCHIVE_BYTES:
                         raise GitHubApiError("Repository archive exceeds the size limit for analysis")
                 return bytes(chunks)
+
+    async def create_branch(self, access_token: str, owner: str, repo: str, base_branch: str, new_branch: str) -> None:
+        async with httpx.AsyncClient(timeout=10) as client:
+            base_ref = await client.get(
+                f"{GITHUB_API_BASE}/repos/{owner}/{repo}/git/ref/heads/{base_branch}",
+                headers=self._auth_headers(access_token),
+            )
+            if base_ref.status_code != 200:
+                raise GitHubApiError(f"Failed to resolve base branch {base_branch}", base_ref.status_code)
+            base_sha = base_ref.json()["object"]["sha"]
+
+            response = await client.post(
+                f"{GITHUB_API_BASE}/repos/{owner}/{repo}/git/refs",
+                headers=self._auth_headers(access_token),
+                json={"ref": f"refs/heads/{new_branch}", "sha": base_sha},
+            )
+        if response.status_code == 201:
+            return
+        # "Reference already exists" -- creating a fix branch is idempotent;
+        # a prior attempt (or a retried fix) can safely reuse it.
+        if response.status_code == 422 and "already exists" in response.text.lower():
+            return
+        raise GitHubApiError(f"Failed to create branch {new_branch}", response.status_code)
+
+    async def create_or_update_file(
+        self,
+        access_token: str,
+        owner: str,
+        repo: str,
+        branch: str,
+        path: str,
+        content: str,
+        commit_message: str,
+    ) -> None:
+        async with httpx.AsyncClient(timeout=10) as client:
+            existing = await client.get(
+                f"{GITHUB_API_BASE}/repos/{owner}/{repo}/contents/{path}",
+                headers=self._auth_headers(access_token),
+                params={"ref": branch},
+            )
+            existing_sha = existing.json().get("sha") if existing.status_code == 200 else None
+
+            payload = {
+                "message": commit_message,
+                "content": base64.b64encode(content.encode("utf-8")).decode("ascii"),
+                "branch": branch,
+            }
+            if existing_sha:
+                payload["sha"] = existing_sha
+
+            response = await client.put(
+                f"{GITHUB_API_BASE}/repos/{owner}/{repo}/contents/{path}",
+                headers=self._auth_headers(access_token),
+                json=payload,
+            )
+        if response.status_code not in (200, 201):
+            raise GitHubApiError(f"Failed to commit {path} to {branch}", response.status_code)
+
+    async def create_pull_request(
+        self,
+        access_token: str,
+        owner: str,
+        repo: str,
+        title: str,
+        body: str,
+        head_branch: str,
+        base_branch: str,
+    ) -> GitHubPullRequest:
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.post(
+                f"{GITHUB_API_BASE}/repos/{owner}/{repo}/pulls",
+                headers=self._auth_headers(access_token),
+                json={"title": title, "body": body, "head": head_branch, "base": base_branch},
+            )
+        if response.status_code != 201:
+            raise GitHubApiError("Failed to create pull request", response.status_code)
+        data = response.json()
+        return GitHubPullRequest(number=data["number"], url=data["html_url"])
 
     async def _fetch_primary_email(self, access_token: str) -> str | None:
         async with httpx.AsyncClient(timeout=10) as client:

@@ -94,7 +94,11 @@ export default function RepositoryDetail() {
       ) : isLoadingVulns ? (
         <p className="text-sm text-slate-500">Loading vulnerabilities...</p>
       ) : (
-        <VulnerabilityTable vulnerabilities={vulnerabilities ?? []} />
+        <VulnerabilityTable
+          vulnerabilities={vulnerabilities ?? []}
+          repositoryOwner={repository?.owner}
+          repositoryName={repository?.name}
+        />
       )}
     </div>
   );

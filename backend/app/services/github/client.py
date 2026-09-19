@@ -25,6 +25,12 @@ class GitHubRepo:
     private: bool
 
 
+@dataclass(frozen=True)
+class GitHubPullRequest:
+    number: int
+    url: str
+
+
 class GitHubClient(Protocol):
     async def exchange_code_for_token(self, code: str) -> str:
         """Exchange an OAuth authorization code for an access token."""
@@ -46,4 +52,33 @@ class GitHubClient(Protocol):
 
     async def download_repository_archive(self, access_token: str, owner: str, repo: str, ref: str) -> bytes:
         """Return the gzipped tarball of the repository at `ref`."""
+        ...
+
+    async def create_branch(self, access_token: str, owner: str, repo: str, base_branch: str, new_branch: str) -> None:
+        """Create `new_branch` pointing at the tip of `base_branch`. A no-op
+        (not an error) if the branch already exists."""
+        ...
+
+    async def create_or_update_file(
+        self,
+        access_token: str,
+        owner: str,
+        repo: str,
+        branch: str,
+        path: str,
+        content: str,
+        commit_message: str,
+    ) -> None:
+        ...
+
+    async def create_pull_request(
+        self,
+        access_token: str,
+        owner: str,
+        repo: str,
+        title: str,
+        body: str,
+        head_branch: str,
+        base_branch: str,
+    ) -> GitHubPullRequest:
         ...
