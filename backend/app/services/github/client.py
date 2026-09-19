@@ -39,3 +39,7 @@ class GitHubClient(Protocol):
 
     async def get_repository(self, access_token: str, github_repo_id: int) -> GitHubRepo:
         ...
+
+    async def get_file_contents(self, access_token: str, owner: str, repo: str, path: str) -> str | None:
+        """Return a file's decoded text content, or None if it doesn't exist."""
+        ...

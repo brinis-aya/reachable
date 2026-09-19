@@ -1,3 +1,5 @@
+import base64
+
 import httpx
 
 from app.core.config import Settings
@@ -117,6 +119,21 @@ class OAuthGitHubClient:
             default_branch=item.get("default_branch", "main"),
             private=item.get("private", False),
         )
+
+    async def get_file_contents(self, access_token: str, owner: str, repo: str, path: str) -> str | None:
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.get(
+                f"{GITHUB_API_BASE}/repos/{owner}/{repo}/contents/{path}",
+                headers=self._auth_headers(access_token),
+            )
+        if response.status_code == 404:
+            return None
+        if response.status_code != 200:
+            raise GitHubApiError(f"Failed to fetch {path}", response.status_code)
+        data = response.json()
+        if data.get("encoding") != "base64":
+            raise GitHubApiError(f"Unexpected encoding for {path}: {data.get('encoding')}")
+        return base64.b64decode(data["content"]).decode("utf-8", errors="replace")
 
     async def _fetch_primary_email(self, access_token: str) -> str | None:
         async with httpx.AsyncClient(timeout=10) as client:

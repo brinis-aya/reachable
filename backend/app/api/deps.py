@@ -8,14 +8,19 @@ from app.database.session import get_db
 from app.models.user import User
 from app.services.github.client import GitHubClient
 from app.services.github.oauth_client import OAuthGitHubClient
+from app.services.scanner.osv_client import OSVClient
 
 SESSION_COOKIE_NAME = "reachable_session"
 
-__all__ = ["get_db", "get_current_user", "get_github_client", "SESSION_COOKIE_NAME"]
+__all__ = ["get_db", "get_current_user", "get_github_client", "get_osv_client", "SESSION_COOKIE_NAME"]
 
 
 def get_github_client(settings: Settings = Depends(get_settings)) -> GitHubClient:
     return OAuthGitHubClient(settings)
+
+
+def get_osv_client(settings: Settings = Depends(get_settings)) -> OSVClient:
+    return OSVClient(settings.osv_api_base_url)
 
 
 def get_current_user(

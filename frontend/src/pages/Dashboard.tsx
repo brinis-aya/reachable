@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 import ConnectRepositoryPanel from "../components/ConnectRepositoryPanel";
 import { useMe } from "../hooks/useAuth";
 import { useRepositories } from "../hooks/useRepositories";
@@ -35,13 +37,18 @@ function RepositoryList() {
   return (
     <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
       {repositories.map((repo) => (
-        <li key={repo.id} className="flex items-center justify-between px-4 py-3">
-          <span className="text-sm text-slate-800">
-            {repo.owner}/{repo.name}
-          </span>
-          <span className="text-xs text-slate-400">
-            {repo.last_scanned_at ? `Last scanned ${repo.last_scanned_at}` : "Never scanned"}
-          </span>
+        <li key={repo.id}>
+          <Link
+            to={`/repositories/${repo.id}`}
+            className="flex items-center justify-between px-4 py-3 hover:bg-slate-50"
+          >
+            <span className="text-sm text-slate-800">
+              {repo.owner}/{repo.name}
+            </span>
+            <span className="text-xs text-slate-400">
+              {repo.last_scanned_at ? `Last scanned ${repo.last_scanned_at}` : "Never scanned"}
+            </span>
+          </Link>
         </li>
       ))}
     </ul>

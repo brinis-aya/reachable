@@ -20,6 +20,22 @@ def list_connected_repositories(
     return db.query(Repository).filter(Repository.user_id == current_user.id).order_by(Repository.id).all()
 
 
+@router.get("/{repository_id}", response_model=RepositoryRead)
+def get_repository(
+    repository_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    repository = (
+        db.query(Repository)
+        .filter(Repository.id == repository_id, Repository.user_id == current_user.id)
+        .one_or_none()
+    )
+    if repository is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Repository not found")
+    return repository
+
+
 @router.get("/github/available", response_model=list[AvailableGitHubRepo])
 async def list_available_github_repositories(
     current_user: User = Depends(get_current_user),

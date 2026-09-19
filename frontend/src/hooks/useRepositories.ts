@@ -11,6 +11,13 @@ export function useRepositories(enabled: boolean) {
   });
 }
 
+export function useRepository(repositoryId: number) {
+  return useQuery({
+    queryKey: ["repositories", repositoryId],
+    queryFn: () => apiGet<Repository>(`/repositories/${repositoryId}`),
+  });
+}
+
 export function useAvailableGitHubRepos(enabled: boolean) {
   return useQuery({
     queryKey: ["repositories", "github-available"],
