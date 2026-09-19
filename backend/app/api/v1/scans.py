@@ -1,14 +1,21 @@
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_db, get_github_client, get_osv_client
+from app.core.config import Settings, get_settings
 from app.core.security import decrypt_token
+from app.models.fix import Fix
 from app.models.repository import Repository
+from app.models.report import Report
 from app.models.scan import Scan
 from app.models.user import User
 from app.models.vulnerability import Priority, Vulnerability
+from app.schemas.report import ReportRead
 from app.schemas.scan import ScanRead
 from app.schemas.vulnerability import VulnerabilityRead
+from app.services.ai.report_generator import generate_report
 from app.services.github.client import GitHubClient
 from app.services.github.errors import GitHubApiError
 from app.services.scanner.osv_client import OSVClient
@@ -87,3 +94,39 @@ def list_vulnerabilities(
 
     priority_rank = {Priority.HIGH: 0, Priority.MEDIUM: 1, Priority.LOW: 2}
     return sorted(vulnerabilities, key=lambda v: priority_rank[v.priority])
+
+
+@router.get("/scans/{scan_id}/report", response_model=ReportRead)
+async def get_report(
+    scan_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    scan = _get_owned_scan(db, current_user, scan_id)
+
+    existing = db.query(Report).filter(Report.scan_id == scan.id).one_or_none()
+    if existing is not None:
+        return existing
+
+    if not settings.anthropic_api_key:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "AI report generation is not configured")
+
+    vulnerabilities = db.query(Vulnerability).filter(Vulnerability.scan_id == scan.id).all()
+    fixes = db.query(Fix).filter(Fix.scan_id == scan.id).all()
+
+    try:
+        content = await generate_report(settings, scan, vulnerabilities, fixes)
+    except Exception as exc:  # noqa: BLE001 -- surface as a clean 502, not a stack trace
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Report generation failed: {exc}") from exc
+
+    report = Report(
+        scan_id=scan.id,
+        content=content,
+        generated_at=datetime.now(timezone.utc),
+        model_used=settings.ai_report_model,
+    )
+    db.add(report)
+    db.commit()
+    db.refresh(report)
+    return report

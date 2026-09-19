@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
+import ReportPanel from "../components/ReportPanel";
 import VulnerabilityTable from "../components/VulnerabilityTable";
 import { useMe } from "../hooks/useAuth";
 import { useRepository } from "../hooks/useRepositories";
@@ -121,11 +122,14 @@ export default function RepositoryDetail() {
           ) : isLoadingVulns ? (
             <p className="text-sm text-slate-500">Loading vulnerabilities...</p>
           ) : (
-            <VulnerabilityTable
-              vulnerabilities={vulnerabilities ?? []}
-              repositoryOwner={repository?.owner}
-              repositoryName={repository?.name}
-            />
+            <div className="space-y-4">
+              <VulnerabilityTable
+                vulnerabilities={vulnerabilities ?? []}
+                repositoryOwner={repository?.owner}
+                repositoryName={repository?.name}
+              />
+              {activeScan && <ReportPanel scanId={activeScan.id} />}
+            </div>
           )}
         </>
       )}
