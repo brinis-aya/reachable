@@ -4,10 +4,12 @@ import { apiGet, apiPost } from "../services/api";
 import type { Scan } from "../types/scan";
 import type { Vulnerability } from "../types/vulnerability";
 
-export function useScans(repositoryId: number) {
+export function useScans(repositoryId: number, enabled: boolean = true) {
   return useQuery({
     queryKey: ["repositories", repositoryId, "scans"],
     queryFn: () => apiGet<Scan[]>(`/repositories/${repositoryId}/scans`),
+    enabled,
+    retry: false,
   });
 }
 

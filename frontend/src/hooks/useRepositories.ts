@@ -11,10 +11,12 @@ export function useRepositories(enabled: boolean) {
   });
 }
 
-export function useRepository(repositoryId: number) {
+export function useRepository(repositoryId: number, enabled: boolean = true) {
   return useQuery({
     queryKey: ["repositories", repositoryId],
     queryFn: () => apiGet<Repository>(`/repositories/${repositoryId}`),
+    enabled,
+    retry: false,
   });
 }
 

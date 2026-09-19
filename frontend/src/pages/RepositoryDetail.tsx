@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import VulnerabilityTable from "../components/VulnerabilityTable";
+import { useMe } from "../hooks/useAuth";
 import { useRepository } from "../hooks/useRepositories";
 import { useScans, useTriggerScan, useVulnerabilities } from "../hooks/useScans";
+import { githubLoginUrl } from "../services/api";
 import type { Scan } from "../types/scan";
 
 function ScanStatusLabel({ scan }: { scan: Scan }) {
@@ -13,12 +15,29 @@ function ScanStatusLabel({ scan }: { scan: Scan }) {
   return <span className="capitalize">{scan.status}</span>;
 }
 
+function SignedOutNotice() {
+  return (
+    <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center">
+      <p className="text-sm text-slate-600">Your session expired. Please sign in again.</p>
+      <a
+        href={githubLoginUrl()}
+        className="mt-4 inline-block rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
+      >
+        Connect GitHub
+      </a>
+    </div>
+  );
+}
+
 export default function RepositoryDetail() {
   const { id } = useParams<{ id: string }>();
   const repositoryId = Number(id);
 
-  const { data: repository } = useRepository(repositoryId);
-  const { data: scans } = useScans(repositoryId);
+  const { data: user, isLoading: isLoadingUser } = useMe();
+  const isAuthed = !!user;
+
+  const { data: repository } = useRepository(repositoryId, isAuthed);
+  const { data: scans } = useScans(repositoryId, isAuthed);
   const triggerScan = useTriggerScan(repositoryId);
 
   const [selectedScanId, setSelectedScanId] = useState<number | null>(null);
@@ -35,7 +54,9 @@ export default function RepositoryDetail() {
   }, [latestScan?.id]);
 
   const { data: vulnerabilities, isLoading: isLoadingVulns } = useVulnerabilities(
-    activeScanId !== null && (scans?.find((s) => s.id === activeScanId)?.status === "completed") ? activeScanId : null,
+    isAuthed && activeScanId !== null && scans?.find((s) => s.id === activeScanId)?.status === "completed"
+      ? activeScanId
+      : null,
   );
 
   const activeScan = scans?.find((s) => s.id === activeScanId) ?? null;
@@ -48,57 +69,65 @@ export default function RepositoryDetail() {
         </Link>
         <div className="mt-2 flex items-center justify-between">
           <h1 className="text-2xl font-semibold text-slate-900">
-            {repository ? `${repository.owner}/${repository.name}` : "Loading..."}
+            {isLoadingUser ? "Loading..." : isAuthed ? repository ? `${repository.owner}/${repository.name}` : "..." : "Repository"}
           </h1>
-          <button
-            type="button"
-            onClick={() => triggerScan.mutate()}
-            disabled={triggerScan.isPending}
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
-          >
-            {triggerScan.isPending ? "Scanning..." : "Scan now"}
-          </button>
+          {isAuthed && (
+            <button
+              type="button"
+              onClick={() => triggerScan.mutate()}
+              disabled={triggerScan.isPending}
+              className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+            >
+              {triggerScan.isPending ? "Scanning..." : "Scan now"}
+            </button>
+          )}
         </div>
       </div>
 
-      {scans && scans.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs uppercase text-slate-400">Scans:</span>
-          {scans.map((scan) => (
-            <button
-              key={scan.id}
-              type="button"
-              onClick={() => setSelectedScanId(scan.id)}
-              className={`rounded-md border px-2 py-1 text-xs ${
-                scan.id === activeScanId
-                  ? "border-slate-900 bg-slate-900 text-white"
-                  : "border-slate-200 text-slate-600 hover:border-slate-400"
-              }`}
-            >
-              #{scan.id} &middot; <ScanStatusLabel scan={scan} />
-            </button>
-          ))}
-        </div>
-      )}
-
-      {!scans || scans.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center">
-          <p className="text-sm text-slate-500">No scans yet. Click "Scan now" to check this repo's dependencies.</p>
-        </div>
-      ) : activeScan?.status === "failed" ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-6">
-          <p className="text-sm text-red-700">Scan failed: {activeScan.error_message}</p>
-        </div>
-      ) : activeScan?.status !== "completed" ? (
-        <p className="text-sm text-slate-500">Scan in progress...</p>
-      ) : isLoadingVulns ? (
-        <p className="text-sm text-slate-500">Loading vulnerabilities...</p>
+      {isLoadingUser ? null : !isAuthed ? (
+        <SignedOutNotice />
       ) : (
-        <VulnerabilityTable
-          vulnerabilities={vulnerabilities ?? []}
-          repositoryOwner={repository?.owner}
-          repositoryName={repository?.name}
-        />
+        <>
+          {scans && scans.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs uppercase text-slate-400">Scans:</span>
+              {scans.map((scan) => (
+                <button
+                  key={scan.id}
+                  type="button"
+                  onClick={() => setSelectedScanId(scan.id)}
+                  className={`rounded-md border px-2 py-1 text-xs ${
+                    scan.id === activeScanId
+                      ? "border-slate-900 bg-slate-900 text-white"
+                      : "border-slate-200 text-slate-600 hover:border-slate-400"
+                  }`}
+                >
+                  #{scan.id} &middot; <ScanStatusLabel scan={scan} />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {!scans || scans.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center">
+              <p className="text-sm text-slate-500">No scans yet. Click "Scan now" to check this repo's dependencies.</p>
+            </div>
+          ) : activeScan?.status === "failed" ? (
+            <div className="rounded-lg border border-red-200 bg-red-50 p-6">
+              <p className="text-sm text-red-700">Scan failed: {activeScan.error_message}</p>
+            </div>
+          ) : activeScan?.status !== "completed" ? (
+            <p className="text-sm text-slate-500">Scan in progress...</p>
+          ) : isLoadingVulns ? (
+            <p className="text-sm text-slate-500">Loading vulnerabilities...</p>
+          ) : (
+            <VulnerabilityTable
+              vulnerabilities={vulnerabilities ?? []}
+              repositoryOwner={repository?.owner}
+              repositoryName={repository?.name}
+            />
+          )}
+        </>
       )}
     </div>
   );
