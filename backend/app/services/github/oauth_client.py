@@ -18,6 +18,10 @@ OAUTH_SCOPE = "repo read:user user:email"
 # forever or exhaust memory.
 MAX_REPO_PAGES = 10
 
+# Repository archives are untrusted content from potentially adversarial
+# repos; cap the download so a huge/hostile repo can't exhaust memory.
+MAX_ARCHIVE_BYTES = 50 * 1024 * 1024
+
 
 class OAuthGitHubClient:
     """GitHubClient implementation backed by a standard OAuth App flow."""
@@ -134,6 +138,19 @@ class OAuthGitHubClient:
         if data.get("encoding") != "base64":
             raise GitHubApiError(f"Unexpected encoding for {path}: {data.get('encoding')}")
         return base64.b64decode(data["content"]).decode("utf-8", errors="replace")
+
+    async def download_repository_archive(self, access_token: str, owner: str, repo: str, ref: str) -> bytes:
+        url = f"{GITHUB_API_BASE}/repos/{owner}/{repo}/tarball/{ref}"
+        async with httpx.AsyncClient(timeout=60, follow_redirects=True) as client:
+            async with client.stream("GET", url, headers=self._auth_headers(access_token)) as response:
+                if response.status_code != 200:
+                    raise GitHubApiError("Failed to download repository archive", response.status_code)
+                chunks = bytearray()
+                async for chunk in response.aiter_bytes():
+                    chunks.extend(chunk)
+                    if len(chunks) > MAX_ARCHIVE_BYTES:
+                        raise GitHubApiError("Repository archive exceeds the size limit for analysis")
+                return bytes(chunks)
 
     async def _fetch_primary_email(self, access_token: str) -> str | None:
         async with httpx.AsyncClient(timeout=10) as client:

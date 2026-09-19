@@ -17,6 +17,7 @@ from app.models.repository import Repository
 from app.models.scan import Scan, ScanStatus
 from app.models.vulnerability import Vulnerability
 from app.services.github.client import GitHubClient
+from app.services.reachability.service import analyze_reachability
 from app.services.scanner.manifest_parser import (
     ParsedDependency,
     parse_npm_lockfile,
@@ -93,12 +94,13 @@ async def run_scan(
 
         vulns_by_index = await osv.find_vulnerabilities(parsed_deps) if parsed_deps else {}
 
+        created_vulnerabilities: list[Vulnerability] = []
         for index, vulns in vulns_by_index.items():
             dep = parsed_deps[index]
             dependency_row = dependency_rows[index]
             for vuln in vulns:
                 severity = extract_severity(vuln)
-                reachability_status = ReachabilityStatus.UNKNOWN  # reachability analysis lands in a later milestone
+                placeholder_status = ReachabilityStatus.UNKNOWN  # refined below, if analysis succeeds
                 vulnerability = Vulnerability(
                     scan_id=scan.id,
                     dependency_id=dependency_row.id,
@@ -109,19 +111,34 @@ async def run_scan(
                     aliases=extract_aliases(vuln),
                     fixed_version=extract_fixed_version(vuln, dep),
                     raw_osv_data=vuln,
-                    priority=compute_priority(severity, reachability_status),
+                    priority=compute_priority(severity, placeholder_status),
+                )
+                vulnerability.reachability_result = ReachabilityResult(
+                    status=placeholder_status,
+                    confidence=0.0,
+                    evidence={},
+                    analyzed_at=datetime.now(timezone.utc),
                 )
                 db.add(vulnerability)
-                db.flush()
-                db.add(
-                    ReachabilityResult(
-                        vulnerability_id=vulnerability.id,
-                        status=reachability_status,
-                        confidence=0.0,
-                        evidence={},
-                        analyzed_at=datetime.now(timezone.utc),
-                    )
-                )
+                created_vulnerabilities.append(vulnerability)
+        db.flush()
+
+        try:
+            await analyze_reachability(
+                db,
+                created_vulnerabilities,
+                access_token,
+                github,
+                repository.owner,
+                repository.name,
+                repository.default_branch,
+            )
+        except Exception:
+            # Reachability analysis is best-effort: if it fails (archive
+            # too large, empty repo, transient GitHub error, ...) the
+            # vulnerabilities found are still real and stay visible at
+            # UNKNOWN reachability rather than failing the whole scan.
+            pass
 
         scan.status = ScanStatus.COMPLETED
         scan.completed_at = datetime.now(timezone.utc)

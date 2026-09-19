@@ -43,3 +43,7 @@ class GitHubClient(Protocol):
     async def get_file_contents(self, access_token: str, owner: str, repo: str, path: str) -> str | None:
         """Return a file's decoded text content, or None if it doesn't exist."""
         ...
+
+    async def download_repository_archive(self, access_token: str, owner: str, repo: str, ref: str) -> bytes:
+        """Return the gzipped tarball of the repository at `ref`."""
+        ...

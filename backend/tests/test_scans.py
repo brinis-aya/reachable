@@ -1,4 +1,6 @@
 import base64
+import io
+import tarfile
 
 import respx
 from httpx import Response
@@ -50,6 +52,16 @@ def _mock_github_contents():
     respx.get(f"{GITHUB_API_BASE}/repos/octocat/demo/contents/package.json").mock(return_value=Response(404))
 
 
+def _make_tarball(files: dict[str, bytes]) -> bytes:
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
+        for name, content in files.items():
+            info = tarfile.TarInfo(name=f"octocat-demo-abc123/{name}")
+            info.size = len(content)
+            tar.addfile(info, io.BytesIO(content))
+    return buffer.getvalue()
+
+
 def _mock_osv():
     respx.post("https://api.osv.dev/v1/querybatch").mock(
         return_value=Response(200, json={"results": [{"vulns": [{"id": "GHSA-8q59-q68h-6hv4"}]}]})
@@ -79,6 +91,24 @@ def test_trigger_scan_creates_vulnerability_with_unknown_reachability(client, db
     assert vulns[0]["priority"] == "high"
     assert vulns[0]["reachability_result"]["status"] == "unknown"
     assert vulns[0]["dependency"]["name"] == "PyYAML"
+
+
+@respx.mock
+def test_trigger_scan_resolves_reachability_from_real_source(client, db_session):
+    repository = _authed_client(client, db_session)
+    _mock_github_contents()
+    _mock_osv()
+    archive = _make_tarball({"app.py": b"import yaml\nyaml.load(x)\n"})
+    respx.get(f"{GITHUB_API_BASE}/repos/octocat/demo/tarball/main").mock(
+        return_value=Response(200, content=archive, headers={"Content-Type": "application/gzip"})
+    )
+
+    response = client.post(f"/api/v1/repositories/{repository.id}/scans")
+    scan = response.json()
+
+    vulns = client.get(f"/api/v1/scans/{scan['id']}/vulnerabilities").json()
+    assert vulns[0]["reachability_result"]["status"] == "reachable"
+    assert vulns[0]["priority"] == "high"
 
 
 @respx.mock
