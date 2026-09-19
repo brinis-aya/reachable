@@ -7,7 +7,13 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-reachable}
       POSTGRES_DB: ${POSTGRES_DB:-reachable}
     ports:
-      - "5432:5432"
+      # Host port 5433, not 5432: this machine has a separate, unrelated
+      # native Postgres service already bound to 5432 on 0.0.0.0, which
+      # silently wins IPv4 connections over Docker's own port forwarding.
+      # Inside the Docker network other services still reach this on 5432
+      # (see the api service's DATABASE_URL below) -- only the host-side
+      # mapping needs to move.
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
