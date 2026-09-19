@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     github_oauth_client_secret: str = ""
     github_oauth_redirect_uri: str = "http://localhost:8000/api/v1/auth/github/callback"
 
+    frontend_base_url: str = "http://localhost:5173"
+    session_cookie_secure: bool = False  # set true once served over HTTPS
+
     osv_api_base_url: str = "https://api.osv.dev"
 
     anthropic_api_key: str = ""

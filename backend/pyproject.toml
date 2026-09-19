@@ -1,0 +1,8 @@
+[tool.ruff]
+line-length = 115
+
+[tool.ruff.lint.per-file-ignores]
+# SQLAlchemy relationship() targets are resolved at runtime through the
+# declarative registry, not through these string forward-references, so
+# the referenced classes are intentionally never imported here.
+"app/models/*.py" = ["F821"]
