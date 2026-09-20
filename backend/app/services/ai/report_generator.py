@@ -9,7 +9,8 @@ readability.
 """
 import json
 
-from anthropic import AsyncAnthropic
+from google import genai
+from google.genai import types
 
 from app.core.config import Settings
 from app.models.fix import Fix
@@ -86,17 +87,11 @@ async def generate_report(
     settings: Settings, scan: Scan, vulnerabilities: list[Vulnerability], fixes: list[Fix]
 ) -> str:
     facts = _build_facts(scan, vulnerabilities, fixes)
-    client = AsyncAnthropic(api_key=settings.anthropic_api_key)
+    client = genai.Client(api_key=settings.gemini_api_key)
 
-    response = await client.messages.create(
+    response = await client.aio.models.generate_content(
         model=settings.ai_report_model,
-        max_tokens=2048,
-        system=SYSTEM_PROMPT,
-        messages=[
-            {
-                "role": "user",
-                "content": f"Generate the report from this scan data:\n\n{json.dumps(facts, indent=2)}",
-            }
-        ],
+        contents=f"Generate the report from this scan data:\n\n{json.dumps(facts, indent=2)}",
+        config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
     )
-    return "".join(block.text for block in response.content if block.type == "text")
+    return response.text or ""

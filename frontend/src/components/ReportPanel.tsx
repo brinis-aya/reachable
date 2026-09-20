@@ -28,7 +28,7 @@ export default function ReportPanel({ scanId }: { scanId: number }) {
   if (isError) {
     const message =
       error instanceof ApiError && error.status === 503
-        ? "AI report generation isn't configured (missing ANTHROPIC_API_KEY)."
+        ? "AI report generation isn't configured (missing GEMINI_API_KEY)."
         : "Could not generate the report.";
     return (
       <div className="text-sm">

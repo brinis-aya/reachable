@@ -16,7 +16,9 @@ security tradeoffs and the path to a full GitHub App integration.
 Feature-complete MVP. GitHub OAuth connect, OSV.dev scanning, reachability
 analysis (Python + npm), the full fix pipeline (branch + manifest patch →
 sandboxed test run → keep-and-PR or revert), and AI-generated per-scan
-reports (needs your own `ANTHROPIC_API_KEY` in `backend/.env`) are all
+reports (needs your own free `GEMINI_API_KEY` in `backend/.env` — get one
+at [aistudio.google.com/apikey](https://aistudio.google.com/apikey)) are
+all
 built and working end to end. Remaining follow-up work is the GitHub App
 migration (currently a standard OAuth App — see
 [docs/github-app-migration.md](docs/github-app-migration.md)).

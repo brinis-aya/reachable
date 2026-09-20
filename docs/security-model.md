@@ -69,7 +69,7 @@ network-isolated host.
 
 - GitHub OAuth tokens are encrypted at rest (Fernet,
   `app/core/security.py`) and are never included in any API response body.
-- The `ANTHROPIC_API_KEY`, `TOKEN_ENCRYPTION_KEY`, `SESSION_SECRET_KEY` and
+- The `GEMINI_API_KEY`, `TOKEN_ENCRYPTION_KEY`, `SESSION_SECRET_KEY` and
   GitHub OAuth client secret live only in backend environment variables —
   the frontend never receives them.
 

@@ -109,7 +109,7 @@ async def get_report(
     if existing is not None:
         return existing
 
-    if not settings.anthropic_api_key:
+    if not settings.gemini_api_key:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "AI report generation is not configured")
 
     vulnerabilities = db.query(Vulnerability).filter(Vulnerability.scan_id == scan.id).all()

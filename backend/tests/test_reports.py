@@ -63,27 +63,24 @@ def _scanned_repo_with_vuln(client, db_session):
     return scan
 
 
-def _mock_anthropic(text: str):
+def _mock_gemini(text: str):
     fake_response = MagicMock()
-    fake_block = MagicMock()
-    fake_block.type = "text"
-    fake_block.text = text
-    fake_response.content = [fake_block]
+    fake_response.text = text
 
     mock_client = MagicMock()
-    mock_client.messages.create = AsyncMock(return_value=fake_response)
+    mock_client.aio.models.generate_content = AsyncMock(return_value=fake_response)
     return mock_client
 
 
 def test_get_report_generates_and_caches(client, db_session, monkeypatch):
     scan = _scanned_repo_with_vuln(client, db_session)
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     from app.core.config import get_settings
 
     get_settings.cache_clear()
 
-    mock_client = _mock_anthropic("# Report\n\nOne high priority issue found.")
-    with patch("app.services.ai.report_generator.AsyncAnthropic", return_value=mock_client):
+    mock_client = _mock_gemini("# Report\n\nOne high priority issue found.")
+    with patch("app.services.ai.report_generator.genai.Client", return_value=mock_client):
         response = client.get(f"/api/v1/scans/{scan.id}/report")
 
     assert response.status_code == 200
@@ -91,18 +88,18 @@ def test_get_report_generates_and_caches(client, db_session, monkeypatch):
     assert "One high priority issue found" in body["content"]
     assert body["model_used"]
 
-    # Second call should hit the cached row, not call Anthropic again.
-    with patch("app.services.ai.report_generator.AsyncAnthropic", return_value=mock_client):
+    # Second call should hit the cached row, not call Gemini again.
+    with patch("app.services.ai.report_generator.genai.Client", return_value=mock_client):
         second_response = client.get(f"/api/v1/scans/{scan.id}/report")
     assert second_response.status_code == 200
-    assert mock_client.messages.create.call_count == 1
+    assert mock_client.aio.models.generate_content.call_count == 1
 
     get_settings.cache_clear()
 
 
 def test_get_report_without_api_key_returns_503(client, db_session, monkeypatch):
     scan = _scanned_repo_with_vuln(client, db_session)
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
     from app.core.config import get_settings
 
     get_settings.cache_clear()
