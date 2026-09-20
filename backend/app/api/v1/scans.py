@@ -12,9 +12,11 @@ from app.models.report import Report
 from app.models.scan import Scan
 from app.models.user import User
 from app.models.vulnerability import Priority, Vulnerability
+from app.schemas.chat import ChatRequest, ChatResponse
 from app.schemas.report import ReportRead
 from app.schemas.scan import ScanRead
 from app.schemas.vulnerability import VulnerabilityRead
+from app.services.ai.chat import chat_reply
 from app.services.ai.report_generator import generate_report
 from app.services.github.client import GitHubClient
 from app.services.github.errors import GitHubApiError
@@ -130,3 +132,29 @@ async def get_report(
     db.commit()
     db.refresh(report)
     return report
+
+
+@router.post("/scans/{scan_id}/chat", response_model=ChatResponse)
+async def chat_about_scan(
+    scan_id: int,
+    body: ChatRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    scan = _get_owned_scan(db, current_user, scan_id)
+
+    if not settings.gemini_api_key:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "AI chat is not configured")
+
+    vulnerabilities = db.query(Vulnerability).filter(Vulnerability.scan_id == scan.id).all()
+    fixes = db.query(Fix).filter(Fix.scan_id == scan.id).all()
+
+    try:
+        reply = await chat_reply(
+            settings, scan, vulnerabilities, fixes, [m.model_dump() for m in body.history], body.message
+        )
+    except Exception as exc:  # noqa: BLE001 -- surface as a clean 502, not a stack trace
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Chat failed: {exc}") from exc
+
+    return ChatResponse(reply=reply)

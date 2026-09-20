@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
+import ChatPanel from "../components/ChatPanel";
 import FixHistoryPanel from "../components/FixHistoryPanel";
 import { ShieldIcon, SpinnerIcon } from "../components/Icons";
 import ReportPanel from "../components/ReportPanel";
@@ -171,7 +172,14 @@ export default function RepositoryDetail() {
                 repositoryOwner={repository?.owner}
                 repositoryName={repository?.name}
               />
-              {activeScan && <ReportPanel scanId={activeScan.id} />}
+              {activeScan && (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap gap-3">
+                    <ReportPanel scanId={activeScan.id} />
+                  </div>
+                  <ChatPanel scanId={activeScan.id} />
+                </div>
+              )}
             </div>
           )}
 
