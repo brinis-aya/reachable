@@ -13,12 +13,12 @@ security tradeoffs and the path to a full GitHub App integration.
 
 ## Status
 
-Early MVP, under active development. Done: GitHub OAuth connect, OSV.dev
-scanning, reachability analysis (Python + npm), the full fix pipeline
-(branch + manifest patch → sandboxed test run → keep-and-PR or revert),
-and AI-generated per-scan reports (needs your own `ANTHROPIC_API_KEY` in
-`backend/.env`). Remaining: dashboard polish, and the GitHub App migration
-(currently a standard OAuth App — see
+Feature-complete MVP. GitHub OAuth connect, OSV.dev scanning, reachability
+analysis (Python + npm), the full fix pipeline (branch + manifest patch →
+sandboxed test run → keep-and-PR or revert), and AI-generated per-scan
+reports (needs your own `ANTHROPIC_API_KEY` in `backend/.env`) are all
+built and working end to end. Remaining follow-up work is the GitHub App
+migration (currently a standard OAuth App — see
 [docs/github-app-migration.md](docs/github-app-migration.md)).
 
 ## Project layout
