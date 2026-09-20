@@ -1,6 +1,7 @@
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 
+import { SparklesIcon, SpinnerIcon } from "./Icons";
 import { useReport } from "../hooks/useReport";
 import { ApiError } from "../services/api";
 import { formatRelativeTime } from "../utils/format";
@@ -14,15 +15,21 @@ export default function ReportPanel({ scanId }: { scanId: number }) {
       <button
         type="button"
         onClick={() => setRequested(true)}
-        className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:border-slate-400"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700"
       >
+        <SparklesIcon className="h-4 w-4" />
         Generate report
       </button>
     );
   }
 
   if (isLoading) {
-    return <p className="text-sm text-slate-500">Generating report...</p>;
+    return (
+      <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
+        <SpinnerIcon className="h-4 w-4 text-brand-500" />
+        Generating report...
+      </div>
+    );
   }
 
   if (isError) {
@@ -31,8 +38,8 @@ export default function ReportPanel({ scanId }: { scanId: number }) {
         ? "AI report generation isn't configured (missing GEMINI_API_KEY)."
         : "Could not generate the report.";
     return (
-      <div className="text-sm">
-        <p className="text-red-600">{message}</p>
+      <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm">
+        <p className="text-red-700">{message}</p>
         {!(error instanceof ApiError && error.status === 503) && (
           <button type="button" onClick={() => refetch()} className="mt-1 text-slate-500 hover:underline">
             Try again
@@ -47,7 +54,11 @@ export default function ReportPanel({ scanId }: { scanId: number }) {
   }
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-6">
+    <div className="animate-fade-in rounded-xl border border-slate-200 bg-white p-6">
+      <div className="mb-3 flex items-center gap-2 text-brand-600">
+        <SparklesIcon className="h-4 w-4" />
+        <span className="text-xs font-semibold uppercase tracking-wide">AI report</span>
+      </div>
       <div
         className="space-y-3 text-sm leading-relaxed text-slate-700
           [&_h1]:text-xl [&_h1]:font-semibold [&_h1]:text-slate-900
@@ -55,7 +66,7 @@ export default function ReportPanel({ scanId }: { scanId: number }) {
           [&_h3]:mt-3 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-slate-900
           [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5
           [&_li]:mt-1 [&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-xs
-          [&_a]:text-slate-900 [&_a]:underline"
+          [&_a]:text-brand-700 [&_a]:underline"
       >
         <ReactMarkdown>{report.content}</ReactMarkdown>
       </div>

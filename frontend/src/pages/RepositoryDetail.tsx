@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import FixHistoryPanel from "../components/FixHistoryPanel";
+import { ShieldIcon, SpinnerIcon } from "../components/Icons";
 import ReportPanel from "../components/ReportPanel";
+import { TableSkeleton } from "../components/Skeleton";
 import VulnerabilityTable from "../components/VulnerabilityTable";
 import { useMe } from "../hooks/useAuth";
 import { useRepository } from "../hooks/useRepositories";
@@ -19,7 +21,7 @@ function ScanStatusLabel({ scan }: { scan: Scan }) {
 
 function SignedOutNotice() {
   return (
-    <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center">
+    <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
       <p className="text-sm text-slate-600">Your session expired. Please sign in again.</p>
       <a
         href={githubLoginUrl()}
@@ -69,7 +71,7 @@ export default function RepositoryDetail() {
         <Link to="/" className="text-sm text-slate-500 hover:text-slate-700">
           &larr; Back to repositories
         </Link>
-        <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center">
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
           <p className="text-sm text-slate-500">
             This repository wasn't found, or isn't connected to your account.
           </p>
@@ -81,11 +83,11 @@ export default function RepositoryDetail() {
   return (
     <div className="space-y-6">
       <div>
-        <Link to="/" className="text-sm text-slate-500 hover:text-slate-700">
+        <Link to="/" className="text-sm text-slate-500 transition-colors hover:text-slate-700">
           &larr; Back to repositories
         </Link>
         <div className="mt-2 flex items-center justify-between">
-          <h1 className="text-2xl font-semibold text-slate-900">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
             {isLoadingUser ? "Loading..." : isAuthed ? repository ? `${repository.owner}/${repository.name}` : "..." : "Repository"}
           </h1>
           {isAuthed && (
@@ -93,9 +95,19 @@ export default function RepositoryDetail() {
               type="button"
               onClick={() => triggerScan.mutate()}
               disabled={triggerScan.isPending}
-              className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-brand-500/30 transition-all hover:shadow-md hover:shadow-brand-500/40 disabled:opacity-60"
             >
-              {triggerScan.isPending ? "Scanning..." : "Scan now"}
+              {triggerScan.isPending ? (
+                <>
+                  <SpinnerIcon className="h-4 w-4" />
+                  Scanning...
+                </>
+              ) : (
+                <>
+                  <ShieldIcon className="h-4 w-4" />
+                  Scan now
+                </>
+              )}
             </button>
           )}
         </div>
@@ -111,23 +123,23 @@ export default function RepositoryDetail() {
       {isLoadingUser ? null : !isAuthed ? (
         <SignedOutNotice />
       ) : isScansError ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center">
           <p className="text-sm text-red-700">Could not load scan history. Try refreshing the page.</p>
         </div>
       ) : (
         <>
           {scans && scans.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs uppercase text-slate-400">Scans:</span>
+              <span className="text-xs font-medium uppercase tracking-wide text-slate-400">Scans</span>
               {scans.map((scan) => (
                 <button
                   key={scan.id}
                   type="button"
                   onClick={() => setSelectedScanId(scan.id)}
-                  className={`rounded-md border px-2 py-1 text-xs ${
+                  className={`rounded-full border px-2.5 py-1 text-xs transition-all ${
                     scan.id === activeScanId
-                      ? "border-slate-900 bg-slate-900 text-white"
-                      : "border-slate-200 text-slate-600 hover:border-slate-400"
+                      ? "border-brand-600 bg-brand-600 text-white shadow-sm"
+                      : "border-slate-200 text-slate-600 hover:border-slate-300"
                   }`}
                 >
                   #{scan.id} &middot; <ScanStatusLabel scan={scan} />
@@ -137,17 +149,21 @@ export default function RepositoryDetail() {
           )}
 
           {!scans || scans.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center">
+            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center animate-fade-in">
+              <ShieldIcon className="h-6 w-6 text-slate-300" />
               <p className="text-sm text-slate-500">No scans yet. Click "Scan now" to check this repo's dependencies.</p>
             </div>
           ) : activeScan?.status === "failed" ? (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-6">
+            <div className="rounded-xl border border-red-200 bg-red-50 p-6">
               <p className="text-sm text-red-700">Scan failed: {activeScan.error_message}</p>
             </div>
           ) : activeScan?.status !== "completed" ? (
-            <p className="text-sm text-slate-500">Scan in progress...</p>
+            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+              <SpinnerIcon className="h-4 w-4 text-brand-500" />
+              Scan in progress...
+            </div>
           ) : isLoadingVulns ? (
-            <p className="text-sm text-slate-500">Loading vulnerabilities...</p>
+            <TableSkeleton />
           ) : (
             <div className="space-y-4">
               <VulnerabilityTable
