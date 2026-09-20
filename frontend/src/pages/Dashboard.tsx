@@ -4,7 +4,32 @@ import ConnectRepositoryPanel from "../components/ConnectRepositoryPanel";
 import { useMe } from "../hooks/useAuth";
 import { useDisconnectRepository, useRepositories } from "../hooks/useRepositories";
 import { githubLoginUrl } from "../services/api";
+import type { VulnerabilitySummary } from "../types/repository";
 import { formatRelativeTime } from "../utils/format";
+
+function VulnerabilitySummaryBadges({ summary }: { summary: VulnerabilitySummary | null }) {
+  if (!summary) {
+    return null;
+  }
+  if (summary.high === 0 && summary.medium === 0 && summary.low === 0) {
+    return <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">clean</span>;
+  }
+  return (
+    <div className="flex items-center gap-1">
+      {summary.high > 0 && (
+        <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">{summary.high} high</span>
+      )}
+      {summary.medium > 0 && (
+        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+          {summary.medium} med
+        </span>
+      )}
+      {summary.low > 0 && (
+        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{summary.low} low</span>
+      )}
+    </div>
+  );
+}
 
 function SignedOutView() {
   return (
@@ -48,8 +73,11 @@ function RepositoryList() {
     <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
       {repositories.map((repo) => (
         <li key={repo.id} className="flex items-center justify-between px-4 py-3 hover:bg-slate-50">
-          <Link to={`/repositories/${repo.id}`} className="flex-1 text-sm text-slate-800">
-            {repo.owner}/{repo.name}
+          <Link to={`/repositories/${repo.id}`} className="flex flex-1 items-center gap-3 text-sm text-slate-800">
+            <span>
+              {repo.owner}/{repo.name}
+            </span>
+            <VulnerabilitySummaryBadges summary={repo.vulnerability_summary} />
           </Link>
           <div className="flex items-center gap-4">
             <span className="text-xs text-slate-400">

@@ -10,7 +10,7 @@ from app.models.scan import Scan
 from app.models.test_run import TestRun
 from app.models.user import User
 from app.models.vulnerability import Vulnerability
-from app.schemas.fix import FixRead
+from app.schemas.fix import FixHistoryEntry, FixRead
 from app.schemas.test_run import TestRunRead
 from app.services.fixer.service import FixerError, create_fix
 from app.services.github.client import GitHubClient
@@ -31,6 +31,17 @@ def _get_owned_vulnerability(db: Session, current_user: User, vulnerability_id: 
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Vulnerability not found")
     return row
+
+
+def _get_owned_repository(db: Session, current_user: User, repository_id: int) -> Repository:
+    repository = (
+        db.query(Repository)
+        .filter(Repository.id == repository_id, Repository.user_id == current_user.id)
+        .one_or_none()
+    )
+    if repository is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Repository not found")
+    return repository
 
 
 def _get_owned_fix(db: Session, current_user: User, fix_id: int) -> Fix:
@@ -94,3 +105,23 @@ def get_fix_test_run(
     if test_run is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No test run yet for this fix")
     return test_run
+
+
+@router.get("/repositories/{repository_id}/fixes", response_model=list[FixHistoryEntry])
+def list_repository_fixes(
+    repository_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    repository = _get_owned_repository(db, current_user, repository_id)
+    fixes = (
+        db.query(Fix)
+        .join(Scan, Fix.scan_id == Scan.id)
+        .filter(Scan.repository_id == repository.id)
+        .order_by(Fix.id.desc())
+        .all()
+    )
+    for fix in fixes:
+        fix.dependency_name = fix.vulnerability.dependency.name
+        fix.osv_id = fix.vulnerability.osv_id
+    return fixes

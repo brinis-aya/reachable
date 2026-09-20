@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
+import FixHistoryPanel from "../components/FixHistoryPanel";
 import ReportPanel from "../components/ReportPanel";
 import VulnerabilityTable from "../components/VulnerabilityTable";
 import { useMe } from "../hooks/useAuth";
@@ -157,6 +158,8 @@ export default function RepositoryDetail() {
               {activeScan && <ReportPanel scanId={activeScan.id} />}
             </div>
           )}
+
+          <FixHistoryPanel repositoryId={repositoryId} />
         </>
       )}
     </div>

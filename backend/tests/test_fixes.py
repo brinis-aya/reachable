@@ -118,6 +118,15 @@ def test_trigger_fix_creates_branch_commits_and_opens_pr_on_passing_sandbox(clie
     assert test_run_response.status_code == 200
     assert test_run_response.json()["status"] == "passed"
 
+    history_response = client.get(f"/api/v1/repositories/{repository.id}/fixes")
+    assert history_response.status_code == 200
+    history = history_response.json()
+    assert len(history) == 1
+    assert history[0]["dependency_name"] == "PyYAML"
+    assert history[0]["osv_id"] == vulnerability.osv_id
+    assert history[0]["status"] == "pr_created"
+    assert history[0]["pull_request"]["github_pr_number"] == 1
+
 
 @respx.mock
 def test_trigger_fix_reverts_branch_when_sandbox_fails(client, db_session, monkeypatch):
@@ -181,3 +190,25 @@ def test_trigger_fix_requires_ownership(client, db_session):
 
     response = client.post(f"/api/v1/vulnerabilities/{vulnerability.id}/fix")
     assert response.status_code == 404
+
+
+def test_repository_fix_history_requires_ownership(client, db_session):
+    _vulnerability, _scan, repository = _setup_scanned_repo(client, db_session)
+
+    other_user = User(github_user_id=2, github_login="mallory", access_token_encrypted=encrypt_token("gho_xyz"))
+    db_session.add(other_user)
+    db_session.commit()
+    db_session.refresh(other_user)
+    client.cookies.set("reachable_session", create_session_token(other_user.id))
+
+    response = client.get(f"/api/v1/repositories/{repository.id}/fixes")
+    assert response.status_code == 404
+
+
+def test_repository_fix_history_empty_when_no_fixes(client, db_session):
+    _vulnerability, _scan, repository = _setup_scanned_repo(client, db_session)
+
+    response = client.get(f"/api/v1/repositories/{repository.id}/fixes")
+
+    assert response.status_code == 200
+    assert response.json() == []
