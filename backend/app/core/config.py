@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     # AI report generation via Google Gemini's free tier (aistudio.google.com) --
     # no paid account needed, unlike Anthropic/OpenAI.
     gemini_api_key: str = ""
-    ai_report_model: str = "gemini-2.5-flash"
+    ai_report_model: str = "gemini-3.6-flash"
 
     sandbox_image_python: str = "reachable-sandbox-python:latest"
     sandbox_image_node: str = "reachable-sandbox-node:latest"
