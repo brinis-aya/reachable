@@ -4,9 +4,9 @@ export function Skeleton({ className = "" }: { className?: string }) {
 
 export function RepositoryListSkeleton() {
   return (
-    <div className="space-y-3">
+    <div className="stagger space-y-3">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4">
+        <div key={i} className="flex items-center justify-between rounded-xl border border-white/5 bg-ink-850/80 p-4">
           <div className="space-y-2">
             <Skeleton className="h-4 w-48" />
             <Skeleton className="h-3 w-24" />
@@ -20,7 +20,7 @@ export function RepositoryListSkeleton() {
 
 export function TableSkeleton() {
   return (
-    <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+    <div className="stagger space-y-2 rounded-xl border border-white/5 bg-ink-850/80 p-4">
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="flex items-center gap-4 py-2">
           <Skeleton className="h-4 w-32" />

@@ -14,18 +14,18 @@ import type { Scan } from "../types/scan";
 
 function ScanStatusLabel({ scan }: { scan: Scan }) {
   if (scan.status === "failed") {
-    return <span className="text-red-600">Failed: {scan.error_message}</span>;
+    return <span className="text-red-400">Failed: {scan.error_message}</span>;
   }
   return <span className="capitalize">{scan.status}</span>;
 }
 
 function SignedOutNotice() {
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-      <p className="text-sm text-slate-600">Your session expired. Please sign in again.</p>
+    <div className="rounded-xl border border-dashed border-white/10 bg-ink-900/60 p-10 text-center">
+      <p className="text-sm text-slate-300">Your session expired. Please sign in again.</p>
       <a
         href={githubLoginUrl()}
-        className="mt-4 inline-block rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
+        className="mt-4 inline-block rounded-md bg-gradient-to-br from-brand-500 to-brand-700 px-4 py-2 text-sm font-medium text-white shadow-lg shadow-brand-600/30 hover:brightness-110"
       >
         Connect GitHub
       </a>
@@ -68,11 +68,11 @@ export default function RepositoryDetail() {
   if (!isLoadingUser && isAuthed && isRepositoryError) {
     return (
       <div className="space-y-6">
-        <Link to="/" className="text-sm text-slate-500 hover:text-slate-700">
+        <Link to="/" className="text-sm text-slate-400 hover:text-slate-200">
           &larr; Back to repositories
         </Link>
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <p className="text-sm text-slate-500">
+        <div className="rounded-xl border border-dashed border-white/10 bg-ink-900/60 p-10 text-center">
+          <p className="text-sm text-slate-400">
             This repository wasn't found, or isn't connected to your account.
           </p>
         </div>
@@ -82,12 +82,12 @@ export default function RepositoryDetail() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link to="/" className="text-sm text-slate-500 transition-colors hover:text-slate-700">
+      <div className="animate-fade-in-up">
+        <Link to="/" className="text-sm text-slate-400 transition-colors hover:text-slate-200">
           &larr; Back to repositories
         </Link>
         <div className="mt-2 flex items-center justify-between">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-50">
             {isLoadingUser ? "Loading..." : isAuthed ? repository ? `${repository.owner}/${repository.name}` : "..." : "Repository"}
           </h1>
           {isAuthed && (
@@ -95,7 +95,7 @@ export default function RepositoryDetail() {
               type="button"
               onClick={() => triggerScan.mutate()}
               disabled={triggerScan.isPending}
-              className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-brand-500/30 transition-all hover:shadow-md hover:shadow-brand-500/40 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 px-4 py-2 text-sm font-medium text-white shadow-lg shadow-brand-600/30 transition-all hover:shadow-brand-600/50 hover:brightness-110 disabled:opacity-60"
             >
               {triggerScan.isPending ? (
                 <>
@@ -112,7 +112,7 @@ export default function RepositoryDetail() {
           )}
         </div>
         {triggerScan.isError && (
-          <p className="mt-2 text-sm text-red-600">
+          <p className="mt-2 text-sm text-red-400">
             {triggerScan.error instanceof ApiError
               ? `Scan could not be started (${triggerScan.error.status}).`
               : "Scan could not be started."}
@@ -123,14 +123,14 @@ export default function RepositoryDetail() {
       {isLoadingUser ? null : !isAuthed ? (
         <SignedOutNotice />
       ) : isScansError ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center">
-          <p className="text-sm text-red-700">Could not load scan history. Try refreshing the page.</p>
+        <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-6 text-center">
+          <p className="text-sm text-red-300">Could not load scan history. Try refreshing the page.</p>
         </div>
       ) : (
         <>
           {scans && scans.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium uppercase tracking-wide text-slate-400">Scans</span>
+              <span className="text-xs font-medium uppercase tracking-wide text-slate-500">Scans</span>
               {scans.map((scan) => (
                 <button
                   key={scan.id}
@@ -138,8 +138,8 @@ export default function RepositoryDetail() {
                   onClick={() => setSelectedScanId(scan.id)}
                   className={`rounded-full border px-2.5 py-1 text-xs transition-all ${
                     scan.id === activeScanId
-                      ? "border-brand-600 bg-brand-600 text-white shadow-sm"
-                      : "border-slate-200 text-slate-600 hover:border-slate-300"
+                      ? "border-brand-500 bg-brand-500/20 text-brand-200 shadow-sm shadow-brand-500/30"
+                      : "border-white/10 text-slate-400 hover:border-white/20 hover:text-slate-200"
                   }`}
                 >
                   #{scan.id} &middot; <ScanStatusLabel scan={scan} />
@@ -149,17 +149,17 @@ export default function RepositoryDetail() {
           )}
 
           {!scans || scans.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center animate-fade-in">
-              <ShieldIcon className="h-6 w-6 text-slate-300" />
-              <p className="text-sm text-slate-500">No scans yet. Click "Scan now" to check this repo's dependencies.</p>
+            <div className="animate-fade-in-up flex flex-col items-center gap-2 rounded-xl border border-dashed border-white/10 bg-ink-900/60 p-10 text-center">
+              <ShieldIcon className="h-6 w-6 text-slate-600" />
+              <p className="text-sm text-slate-400">No scans yet. Click "Scan now" to check this repo's dependencies.</p>
             </div>
           ) : activeScan?.status === "failed" ? (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-6">
-              <p className="text-sm text-red-700">Scan failed: {activeScan.error_message}</p>
+            <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-6">
+              <p className="text-sm text-red-300">Scan failed: {activeScan.error_message}</p>
             </div>
           ) : activeScan?.status !== "completed" ? (
-            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
-              <SpinnerIcon className="h-4 w-4 text-brand-500" />
+            <div className="flex items-center gap-2 rounded-xl border border-white/5 bg-ink-850/80 p-6 text-sm text-slate-400">
+              <SpinnerIcon className="h-4 w-4 text-brand-400" />
               Scan in progress...
             </div>
           ) : isLoadingVulns ? (
