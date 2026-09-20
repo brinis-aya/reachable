@@ -46,6 +46,7 @@ export default function RepositoryDetail() {
   const triggerScan = useTriggerScan(repositoryId);
 
   const [selectedScanId, setSelectedScanId] = useState<number | null>(null);
+  const [chatCollapsed, setChatCollapsed] = useState(false);
 
   const latestScan = scans && scans.length > 0 ? scans[0] : null;
   const activeScanId = selectedScanId ?? latestScan?.id ?? null;
@@ -83,7 +84,7 @@ export default function RepositoryDetail() {
   }
 
   return (
-    <div className={`space-y-6 transition-[padding] ${showChat ? "lg:pr-[25rem]" : ""}`}>
+    <div className={`space-y-6 transition-[padding] ${showChat && !chatCollapsed ? "lg:pr-[25rem]" : showChat ? "lg:pr-10" : ""}`}>
       <div className="animate-fade-in-up">
         <Link to="/" className="text-sm text-slate-400 transition-colors hover:text-slate-200">
           &larr; Back to repositories
@@ -185,7 +186,9 @@ export default function RepositoryDetail() {
         </>
       )}
 
-      {showChat && activeScan && <ChatPanel scanId={activeScan.id} />}
+      {showChat && activeScan && (
+        <ChatPanel scanId={activeScan.id} collapsed={chatCollapsed} onCollapsedChange={setChatCollapsed} />
+      )}
     </div>
   );
 }

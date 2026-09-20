@@ -11,7 +11,13 @@ const QUICK_QUESTIONS = [
   "Is anything here safe to ignore?",
 ];
 
-export default function ChatPanel({ scanId }: { scanId: number }) {
+interface ChatPanelProps {
+  scanId: number;
+  collapsed: boolean;
+  onCollapsedChange: (collapsed: boolean) => void;
+}
+
+export default function ChatPanel({ scanId, collapsed, onCollapsedChange }: ChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -47,11 +53,38 @@ export default function ChatPanel({ scanId }: { scanId: number }) {
     );
   }
 
+  if (collapsed) {
+    return (
+      <button
+        type="button"
+        onClick={() => onCollapsedChange(false)}
+        aria-label="Expand chat"
+        className="animate-fade-in-up fixed top-[65px] right-0 z-20 flex h-[calc(100vh-65px)] w-10 flex-col items-center gap-3 border-l border-white/10 bg-ink-950/95 py-4 text-brand-400 shadow-2xl shadow-black/50 backdrop-blur-md transition-colors hover:bg-ink-900/95"
+      >
+        <ChevronRightIcon className="h-4 w-4 rotate-180" />
+        <SparklesIcon className="h-3.5 w-3.5" />
+        <span className="[writing-mode:vertical-rl] text-xs font-semibold uppercase tracking-wide">
+          Ask about this scan
+        </span>
+      </button>
+    );
+  }
+
   return (
     <div className="animate-fade-in-up fixed top-[65px] right-0 z-20 flex h-[calc(100vh-65px)] w-full flex-col border-l border-white/10 bg-ink-950/95 shadow-2xl shadow-black/50 backdrop-blur-md sm:w-96">
-      <div className="flex items-center gap-2 border-b border-white/5 bg-white/[0.02] px-4 py-2.5 text-brand-400">
-        <SparklesIcon className="h-3.5 w-3.5" />
-        <h3 className="text-xs font-semibold uppercase tracking-wide">Ask about this scan</h3>
+      <div className="flex items-center justify-between gap-2 border-b border-white/5 bg-white/[0.02] px-4 py-2.5 text-brand-400">
+        <div className="flex items-center gap-2">
+          <SparklesIcon className="h-3.5 w-3.5" />
+          <h3 className="text-xs font-semibold uppercase tracking-wide">Ask about this scan</h3>
+        </div>
+        <button
+          type="button"
+          onClick={() => onCollapsedChange(true)}
+          aria-label="Collapse chat"
+          className="text-slate-400 transition-colors hover:text-slate-200"
+        >
+          <ChevronRightIcon className="h-4 w-4" />
+        </button>
       </div>
 
       <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-4">
