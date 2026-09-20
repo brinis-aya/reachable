@@ -65,6 +65,7 @@ export default function RepositoryDetail() {
   );
 
   const activeScan = scans?.find((s) => s.id === activeScanId) ?? null;
+  const showChat = isAuthed && activeScan?.status === "completed" && !isLoadingVulns;
 
   if (!isLoadingUser && isAuthed && isRepositoryError) {
     return (
@@ -82,7 +83,7 @@ export default function RepositoryDetail() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className={`space-y-6 transition-[padding] ${showChat ? "lg:pr-[25rem]" : ""}`}>
       <div className="animate-fade-in-up">
         <Link to="/" className="text-sm text-slate-400 transition-colors hover:text-slate-200">
           &larr; Back to repositories
@@ -173,11 +174,8 @@ export default function RepositoryDetail() {
                 repositoryName={repository?.name}
               />
               {activeScan && (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap gap-3">
-                    <ReportPanel scanId={activeScan.id} />
-                  </div>
-                  <ChatPanel scanId={activeScan.id} />
+                <div className="flex flex-wrap gap-3">
+                  <ReportPanel scanId={activeScan.id} />
                 </div>
               )}
             </div>
@@ -186,6 +184,8 @@ export default function RepositoryDetail() {
           <FixHistoryPanel repositoryId={repositoryId} />
         </>
       )}
+
+      {showChat && activeScan && <ChatPanel scanId={activeScan.id} />}
     </div>
   );
 }

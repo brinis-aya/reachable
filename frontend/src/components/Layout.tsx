@@ -74,7 +74,7 @@ export default function Layout() {
       </div>
 
       <header className="sticky top-0 z-10 border-b border-white/5 bg-ink-950/70 backdrop-blur-md">
-        <div className="relative mx-auto flex max-w-5xl items-center justify-between px-6 py-3.5">
+        <div className="relative mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
           <Link to="/" className="group flex items-center gap-2">
             <span className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-400 to-brand-700 text-white shadow-lg shadow-brand-600/40 transition-transform group-hover:scale-105">
               <ShieldCheckIcon className="h-4 w-4" />
@@ -88,7 +88,7 @@ export default function Layout() {
           </div>
         </div>
       </header>
-      <main className="relative mx-auto max-w-5xl px-6 py-8">
+      <main className="relative mx-auto max-w-6xl px-6 py-8">
         <Outlet />
       </main>
     </div>

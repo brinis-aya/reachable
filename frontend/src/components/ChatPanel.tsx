@@ -5,8 +5,13 @@ import { useChat } from "../hooks/useChat";
 import { ApiError } from "../services/api";
 import type { ChatMessage } from "../types/chat";
 
+const QUICK_QUESTIONS = [
+  "What should I fix first and why?",
+  "Which of these are actually exploitable?",
+  "Is anything here safe to ignore?",
+];
+
 export default function ChatPanel({ scanId }: { scanId: number }) {
-  const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -17,8 +22,7 @@ export default function ChatPanel({ scanId }: { scanId: number }) {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, chat.isPending]);
 
-  function send() {
-    const message = draft.trim();
+  function sendMessage(message: string) {
     if (!message || chat.isPending) {
       return;
     }
@@ -43,37 +47,32 @@ export default function ChatPanel({ scanId }: { scanId: number }) {
     );
   }
 
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-sm font-medium text-slate-300 transition-all hover:border-brand-500/40 hover:bg-brand-500/10 hover:text-brand-300"
-      >
-        <SparklesIcon className="h-4 w-4" />
-        Ask about this scan
-      </button>
-    );
-  }
-
   return (
-    <div className="animate-fade-in-up flex flex-col overflow-hidden rounded-xl border border-white/5 bg-ink-850/80 backdrop-blur-sm">
-      <div className="flex items-center justify-between border-b border-white/5 bg-white/[0.02] px-4 py-2.5">
-        <div className="flex items-center gap-2 text-brand-400">
-          <SparklesIcon className="h-3.5 w-3.5" />
-          <h3 className="text-xs font-semibold uppercase tracking-wide">Ask about this scan</h3>
-        </div>
-        <button type="button" onClick={() => setOpen(false)} className="text-sm text-slate-400 hover:text-slate-200">
-          Close
-        </button>
+    <div className="animate-fade-in-up fixed top-[65px] right-0 z-20 flex h-[calc(100vh-65px)] w-full flex-col border-l border-white/10 bg-ink-950/95 shadow-2xl shadow-black/50 backdrop-blur-md sm:w-96">
+      <div className="flex items-center gap-2 border-b border-white/5 bg-white/[0.02] px-4 py-2.5 text-brand-400">
+        <SparklesIcon className="h-3.5 w-3.5" />
+        <h3 className="text-xs font-semibold uppercase tracking-wide">Ask about this scan</h3>
       </div>
 
-      <div ref={scrollRef} className="max-h-80 space-y-3 overflow-y-auto p-4">
+      <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-4">
         {messages.length === 0 && (
-          <p className="text-xs text-slate-500">
-            Ask things like "what should I fix first?" or "why is this marked unknown?" &mdash; answers are grounded
-            in this scan's actual results, not general security advice.
-          </p>
+          <div className="space-y-3">
+            <p className="text-xs text-slate-500">
+              Answers are grounded in this scan's actual results, not general security advice.
+            </p>
+            <div className="flex flex-col gap-2">
+              {QUICK_QUESTIONS.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => sendMessage(q)}
+                  className="rounded-lg border border-white/10 px-3 py-2 text-left text-xs text-slate-300 transition-all hover:border-brand-500/40 hover:bg-brand-500/10 hover:text-brand-300"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
         {messages.map((msg, i) => (
           <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
@@ -107,7 +106,7 @@ export default function ChatPanel({ scanId }: { scanId: number }) {
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
-              send();
+              sendMessage(draft.trim());
             }
           }}
           placeholder="Ask a question about this scan..."
@@ -115,7 +114,7 @@ export default function ChatPanel({ scanId }: { scanId: number }) {
         />
         <button
           type="button"
-          onClick={send}
+          onClick={() => sendMessage(draft.trim())}
           disabled={chat.isPending || !draft.trim()}
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 text-white transition-all hover:brightness-110 disabled:opacity-40"
           aria-label="Send"
