@@ -6,7 +6,7 @@ import VulnerabilityTable from "../components/VulnerabilityTable";
 import { useMe } from "../hooks/useAuth";
 import { useRepository } from "../hooks/useRepositories";
 import { useScans, useTriggerScan, useVulnerabilities } from "../hooks/useScans";
-import { githubLoginUrl } from "../services/api";
+import { ApiError, githubLoginUrl } from "../services/api";
 import type { Scan } from "../types/scan";
 
 function ScanStatusLabel({ scan }: { scan: Scan }) {
@@ -37,8 +37,8 @@ export default function RepositoryDetail() {
   const { data: user, isLoading: isLoadingUser } = useMe();
   const isAuthed = !!user;
 
-  const { data: repository } = useRepository(repositoryId, isAuthed);
-  const { data: scans } = useScans(repositoryId, isAuthed);
+  const { data: repository, isError: isRepositoryError } = useRepository(repositoryId, isAuthed);
+  const { data: scans, isError: isScansError } = useScans(repositoryId, isAuthed);
   const triggerScan = useTriggerScan(repositoryId);
 
   const [selectedScanId, setSelectedScanId] = useState<number | null>(null);
@@ -62,6 +62,21 @@ export default function RepositoryDetail() {
 
   const activeScan = scans?.find((s) => s.id === activeScanId) ?? null;
 
+  if (!isLoadingUser && isAuthed && isRepositoryError) {
+    return (
+      <div className="space-y-6">
+        <Link to="/" className="text-sm text-slate-500 hover:text-slate-700">
+          &larr; Back to repositories
+        </Link>
+        <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center">
+          <p className="text-sm text-slate-500">
+            This repository wasn't found, or isn't connected to your account.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -83,10 +98,21 @@ export default function RepositoryDetail() {
             </button>
           )}
         </div>
+        {triggerScan.isError && (
+          <p className="mt-2 text-sm text-red-600">
+            {triggerScan.error instanceof ApiError
+              ? `Scan could not be started (${triggerScan.error.status}).`
+              : "Scan could not be started."}
+          </p>
+        )}
       </div>
 
       {isLoadingUser ? null : !isAuthed ? (
         <SignedOutNotice />
+      ) : isScansError ? (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center">
+          <p className="text-sm text-red-700">Could not load scan history. Try refreshing the page.</p>
+        </div>
       ) : (
         <>
           {scans && scans.length > 0 && (

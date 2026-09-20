@@ -2,8 +2,9 @@ import { Link } from "react-router-dom";
 
 import ConnectRepositoryPanel from "../components/ConnectRepositoryPanel";
 import { useMe } from "../hooks/useAuth";
-import { useRepositories } from "../hooks/useRepositories";
+import { useDisconnectRepository, useRepositories } from "../hooks/useRepositories";
 import { githubLoginUrl } from "../services/api";
+import { formatRelativeTime } from "../utils/format";
 
 function SignedOutView() {
   return (
@@ -20,10 +21,19 @@ function SignedOutView() {
 }
 
 function RepositoryList() {
-  const { data: repositories, isLoading } = useRepositories(true);
+  const { data: repositories, isLoading, isError } = useRepositories(true);
+  const disconnectRepository = useDisconnectRepository();
 
   if (isLoading) {
     return <p className="text-sm text-slate-500">Loading repositories...</p>;
+  }
+
+  if (isError) {
+    return (
+      <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center">
+        <p className="text-sm text-red-700">Could not load your repositories. Try refreshing the page.</p>
+      </div>
+    );
   }
 
   if (!repositories || repositories.length === 0) {
@@ -37,18 +47,26 @@ function RepositoryList() {
   return (
     <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
       {repositories.map((repo) => (
-        <li key={repo.id}>
-          <Link
-            to={`/repositories/${repo.id}`}
-            className="flex items-center justify-between px-4 py-3 hover:bg-slate-50"
-          >
-            <span className="text-sm text-slate-800">
-              {repo.owner}/{repo.name}
-            </span>
-            <span className="text-xs text-slate-400">
-              {repo.last_scanned_at ? `Last scanned ${repo.last_scanned_at}` : "Never scanned"}
-            </span>
+        <li key={repo.id} className="flex items-center justify-between px-4 py-3 hover:bg-slate-50">
+          <Link to={`/repositories/${repo.id}`} className="flex-1 text-sm text-slate-800">
+            {repo.owner}/{repo.name}
           </Link>
+          <div className="flex items-center gap-4">
+            <span className="text-xs text-slate-400">
+              {repo.last_scanned_at ? `Scanned ${formatRelativeTime(repo.last_scanned_at)}` : "Never scanned"}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm(`Disconnect ${repo.owner}/${repo.name}? This won't delete anything on GitHub.`)) {
+                  disconnectRepository.mutate(repo.id);
+                }
+              }}
+              className="text-xs text-slate-400 hover:text-red-600"
+            >
+              Disconnect
+            </button>
+          </div>
         </li>
       ))}
     </ul>
