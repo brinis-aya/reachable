@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-reachable}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-reachable}
+      POSTGRES_DB: ${POSTGRES_DB:-reachable}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-reachable}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # No host port published: only the api container (same Docker
+    # network) needs to reach this, unlike the dev compose file where a
+    # host port is needed to work around a conflicting native Postgres.
+
+  api:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-reachable}:${POSTGRES_PASSWORD:-reachable}@postgres:5432/${POSTGRES_DB:-reachable}
+    command: ["sh", "docker-entrypoint.prod.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      # The api container talks to the host's Docker daemon to run the
+      # sandbox -- see docs/security-model.md for the tradeoff this is a
+      # documented, accepted part of. The sandbox images
+      # (reachable-sandbox-python/node) must be built on the host once
+      # before first use (see docs/deployment.md).
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile.prod
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:

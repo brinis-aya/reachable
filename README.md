@@ -81,6 +81,14 @@ cp .env.example .env   # fill in real secrets
 docker compose up --build
 ```
 
+## Deploying (a real URL to share)
+
+See [docs/deployment.md](docs/deployment.md) for a free, permanent
+deployment (Oracle Cloud's Always Free tier + a free DuckDNS domain,
+served over real HTTPS via Caddy) -- `docker-compose.prod.yml` and the
+`Caddyfile` at the repo root are the production counterparts of the local
+dev setup above.
+
 ## Requirements
 
 - Python 3.11+

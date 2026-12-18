@@ -1,0 +1,14 @@
+# Production image: builds the static frontend, then serves it (plus a
+# reverse proxy to the api container) with Caddy, which also handles
+# automatic HTTPS via Let's Encrypt. Built with the repo root as context
+# (see docker-compose.prod.yml) so it can pick up the root Caddyfile.
+FROM node:20-slim AS build
+WORKDIR /app
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm install
+COPY frontend/ .
+RUN npm run build
+
+FROM caddy:2-alpine
+COPY --from=build /app/dist /srv
+COPY Caddyfile /etc/caddy/Caddyfile
